@@ -1,0 +1,1561 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pau Llucià Gris · Sistema solar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040812;
+  --text:#dce6ff;
+  --muted:#8d9bc0;
+  --line:rgba(140,170,230,.24);
+  --glass:rgba(8,14,30,.94);
+  --accent:#7fdcff;
+  color-scheme:dark;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px)
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{
+  background:
+    radial-gradient(ellipse 68% 58% at 16% 24%,rgba(92,68,185,.24),transparent 58%),
+    radial-gradient(ellipse 64% 56% at 84% 76%,rgba(22,108,172,.24),transparent 58%),
+    radial-gradient(ellipse 46% 42% at 76% 20%,rgba(54,135,175,.11),transparent 62%),
+    radial-gradient(circle at 50% 50%,rgba(255,148,48,.11),rgba(255,110,25,.03) 34%,transparent 58%),
+    var(--bg);
+  color:var(--text);
+  font:400 1rem/1.55 'Exo 2',system-ui,sans-serif;
+  overflow:hidden
+}
+
+.stars{position:fixed;inset:0;pointer-events:none;z-index:1}
+.stars i{position:absolute;border-radius:50%;background:#fff}
+
+.nebula-haze{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:2;
+  background:radial-gradient(circle at 50% 50%,transparent 35%,rgba(2,5,14,.55) 100%)
+}
+
+.frame{
+  position:fixed;
+  inset:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);
+  border:1px solid var(--line);
+  border-radius:18px;
+  pointer-events:none;
+  z-index:90;
+  box-shadow:inset 0 0 32px rgba(95,155,255,.04)
+}
+
+/* Selector discreto de idiomas con banderas */
+.lang-switch{
+  position:fixed;
+  top:calc(env(safe-area-inset-top,0px) + 24px);
+  right:24px;
+  z-index:95;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:rgba(8,14,30,.78);
+  backdrop-filter:blur(8px);
+  box-shadow:0 4px 18px rgba(0,0,0,.45)
+}
+.lang-btn{
+  appearance:none;
+  border:0;
+  background:transparent;
+  padding:4px;
+  border-radius:999px;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  opacity:.58;
+  transition:opacity .2s,background .2s,box-shadow .2s,transform .18s
+}
+.lang-btn:hover{
+  opacity:.92;
+  transform:scale(1.06)
+}
+.lang-btn.active{
+  opacity:1;
+  background:rgba(127,220,255,.16);
+  box-shadow:inset 0 0 0 1px rgba(127,220,255,.45),0 0 10px rgba(127,220,255,.2)
+}
+.lang-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.flag-icon{
+  display:block;
+  width:22px;
+  height:15px;
+  border-radius:3px;
+  overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.14)
+}
+
+.hint{
+  position:absolute;
+  bottom:.85rem;
+  left:0;
+  right:0;
+  text-align:center;
+  color:var(--muted);
+  font-size:.8rem;
+  letter-spacing:.02em;
+  margin:0;
+  padding:0 1rem
+}
+
+#orbits{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+#orbits ellipse{fill:none;stroke:rgba(155,188,248,.16);stroke-width:1}
+#orbits ellipse:nth-child(even){stroke-dasharray:4 5;stroke:rgba(155,188,248,.11)}
+
+/* Corona atmosférica detrás del Sol */
+.sun-corona{
+  position:fixed;
+  width:calc(var(--sun,160px) * 1.9);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:48;
+  background:radial-gradient(circle,rgba(255,190,85,.24) 0%,rgba(255,130,35,.10) 42%,rgba(255,95,15,.03) 64%,transparent 76%);
+  filter:blur(6px)
+}
+
+/* Sol central (plano z-index: 50) */
+.sun{
+  position:fixed;
+  display:grid;
+  place-items:center;
+  width:var(--sun);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border:0;
+  border-radius:50%;
+  cursor:pointer;
+  z-index:50;
+  background:none;
+  padding:0;
+  transition:transform .28s ease-out
+}
+.sun img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+  border-radius:50%;
+  filter:drop-shadow(0 0 22px rgba(255,170,65,.42)) contrast(1.03);
+  transition:transform .3s ease-out,filter .3s ease-out
+}
+.sun .celestial-fallback{
+  display:none;
+  width:78%;
+  height:78%;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,#fff6cc 0%,#ffb84d 38%,#ff6a00 78%,#b83200 100%);
+  box-shadow:0 0 32px rgba(255,150,45,.6),inset 0 0 16px rgba(255,245,200,.65)
+}
+.sun.is-fallback img{display:none}
+.sun.is-fallback .celestial-fallback{display:block}
+.sun:hover img,.sun:focus-visible img{
+  transform:scale(1.06);
+  filter:drop-shadow(0 0 30px rgba(255,185,85,.6)) contrast(1.05)
+}
+.sun:hover .celestial-fallback,.sun:focus-visible .celestial-fallback{transform:scale(1.06);filter:brightness(1.08)}
+.sun:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
+.sun .name{bottom:106%;transform:translate(-50%,6px);z-index:2}
+.sun:hover .name,.sun:focus-visible .name{opacity:1;transform:translate(-50%,0)}
+
+/* Planetas */
+.planet{
+  position:fixed;
+  left:0;
+  top:0;
+  padding:0;
+  border:0;
+  background:none;
+  cursor:pointer;
+  will-change:transform
+}
+.planet-img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  transition:transform .25s ease-out,filter .25s ease-out;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.68)) contrast(1.04)
+}
+.celestial-fallback{
+  display:none;
+  width:82%;
+  height:82%;
+  margin:9%;
+  border-radius:50%;
+  background:var(--fb-bg,radial-gradient(circle at 32% 30%,#a8e6ff,#2a6f9e 70%,#0d253d));
+  box-shadow:0 8px 18px rgba(0,0,0,.65),inset -6px -8px 14px rgba(0,0,0,.45),inset 4px 4px 10px rgba(255,255,255,.35);
+  transition:transform .25s ease-out,filter .25s ease-out
+}
+.is-fallback img{display:none}
+.is-fallback .celestial-fallback{display:block}
+.planet:hover .planet-img,.planet:focus-visible .planet-img,
+.planet:hover .celestial-fallback,.planet:focus-visible .celestial-fallback{
+  transform:scale(1.14);
+  filter:brightness(1.13) contrast(1.05) drop-shadow(0 0 20px var(--glow,rgba(127,220,255,.65)))
+}
+.planet:focus-visible{outline:none}
+
+.p-color{--accent-p:#ff9e58;--glow:rgba(255,170,85,.7);--fb-bg:radial-gradient(circle at 30% 28%,#ffe082,#ff7043 48%,#8e24aa 82%,#311b92)}
+.p-imp{--accent-p:#38bdf8;--glow:rgba(0,185,245,.7);--fb-bg:radial-gradient(circle at 30% 28%,#b3e5fc,#0288d1 55%,#01579b 85%,#002f6c)}
+.p-3d{--accent-p:#fb923c;--glow:rgba(235,145,75,.7);--fb-bg:radial-gradient(circle at 30% 28%,#ffcc80,#ef6c00 55%,#8d4004 85%,#3e1c00)}
+.p-apps{--accent-p:#5ce1e6;--glow:rgba(90,220,255,.78);--fb-bg:radial-gradient(circle at 30% 28%,#84ffff,#00acc1 52%,#1a237e 85%,#0a0e36)}
+.p-graf{--accent-p:#f472b6;--glow:rgba(255,135,185,.7);--fb-bg:radial-gradient(circle at 30% 28%,#f8bbd0,#ec407a 52%,#880e4f 85%,#3b0422)}
+.p-hob{--accent-p:#4ade80;--glow:rgba(105,215,145,.66);--fb-bg:radial-gradient(circle at 30% 28%,#b9f6ca,#2e7d32 55%,#1b5e20 85%,#09290d)}
+
+/* Letreros flotantes nítidos con escala compensada */
+.name{
+  position:absolute;
+  bottom:106%;
+  left:50%;
+  transform:translate(-50%,6px) scale(var(--inv-sc,1));
+  transform-origin:bottom center;
+  white-space:nowrap;
+  padding:.42rem .9rem;
+  border:1px solid rgba(160,195,255,.32);
+  border-radius:9px;
+  background:rgba(8,14,32,.92);
+  backdrop-filter:blur(8px);
+  color:#eef4ff;
+  font-weight:600;
+  font-size:.75rem;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+  box-shadow:0 6px 20px rgba(0,0,0,.65),0 0 14px rgba(127,220,255,.14)
+}
+.name::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:100%;
+  width:1px;
+  height:7px;
+  background:linear-gradient(180deg,rgba(160,195,255,.45),transparent);
+  transform:translateX(-50%)
+}
+.planet:hover .name,.planet:focus-visible .name{
+  opacity:1;
+  transform:translate(-50%,0) scale(var(--inv-sc,1))
+}
+
+/* Modal principal */
+.veil{
+  position:fixed;
+  inset:0;
+  background:rgba(2,5,14,.80);
+  backdrop-filter:blur(8px);
+  display:grid;
+  place-items:center;
+  padding:1.25rem;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .24s ease,visibility .24s ease;
+  z-index:200
+}
+.veil.open{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto
+}
+.card{
+  --card-accent:#7fdcff;
+  position:relative;
+  width:min(680px,100%);
+  max-height:86vh;
+  display:flex;
+  flex-direction:column;
+  background:linear-gradient(180deg,rgba(14,22,46,.97),rgba(8,13,28,.98));
+  border:1px solid rgba(155,188,248,.28);
+  border-radius:22px;
+  box-shadow:0 24px 70px rgba(0,0,0,.75),0 0 50px rgba(90,160,255,.16);
+  transform:translateY(10px) scale(.96);
+  transition:transform .25s cubic-bezier(.2,.8,.2,1);
+  overflow:hidden
+}
+.veil.open .card{transform:none}
+
+.close{
+  position:absolute;
+  top:1.2rem;
+  right:1.2rem;
+  z-index:20;
+  pointer-events:auto;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(155,188,248,.28);
+  color:var(--text);
+  border-radius:9px;
+  padding:.4rem .9rem;
+  cursor:pointer;
+  font:600 .82rem/1.2 'Exo 2',sans-serif;
+  transition:border-color .2s,color .2s,background .2s
+}
+.close:hover{
+  border-color:var(--card-accent);
+  color:var(--card-accent);
+  background:rgba(255,255,255,.09)
+}
+.close:focus-visible{outline:2px solid var(--card-accent);outline-offset:2px}
+
+.card-head{
+  position:relative;
+  padding:1.65rem 1.75rem 1.3rem;
+  border-bottom:1px solid rgba(155,188,248,.18);
+  background:radial-gradient(circle at 12% 20%,rgba(127,220,255,.10),transparent 62%)
+}
+.head-top{display:flex;align-items:center;gap:1.1rem;padding-right:5.2rem}
+.dot{
+  width:4rem;
+  height:4rem;
+  flex-shrink:0;
+  border-radius:50%;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 4px 14px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(127,220,255,.28))
+}
+.card h2{font-weight:700;font-size:1.55rem;line-height:1.15;margin:0;color:#f2f6ff}
+.card-intro{color:#a8b7dc;margin:.75rem 0 0;font-size:.95rem;line-height:1.55}
+
+/* Acordeón */
+.card-body{
+  padding:1.1rem 1.75rem 1.75rem;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:.7rem
+}
+.acc-item{
+  border:1px solid rgba(155,188,248,.18);
+  border-radius:13px;
+  background:rgba(255,255,255,.022);
+  overflow:hidden;
+  transition:border-color .2s,background .2s
+}
+.acc-item.active{
+  border-color:var(--card-accent);
+  background:rgba(255,255,255,.04)
+}
+.acc-trigger{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  padding:.95rem 1.15rem;
+  background:none;
+  border:0;
+  color:var(--text);
+  font:600 1rem/1.3 'Exo 2',sans-serif;
+  text-align:left;
+  cursor:pointer
+}
+.acc-trigger:hover{color:var(--card-accent)}
+.acc-trigger:focus-visible{outline:2px solid var(--card-accent);outline-offset:-2px}
+.acc-icon{
+  width:1.45rem;
+  height:1.45rem;
+  border-radius:7px;
+  border:1px solid rgba(155,188,248,.24);
+  display:grid;
+  place-items:center;
+  font-size:.9rem;
+  color:var(--card-accent);
+  flex-shrink:0;
+  transition:transform .25s ease,background .2s,border-color .2s
+}
+.acc-item.active .acc-icon{
+  transform:rotate(45deg);
+  background:rgba(127,220,255,.14);
+  border-color:var(--card-accent)
+}
+
+.acc-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.acc-item.active .acc-panel{grid-template-rows:1fr}
+.acc-inner{overflow:hidden}
+.acc-content{padding:0 1.15rem 1.2rem;border-top:1px solid rgba(140,170,230,.12)}
+
+.tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.85rem}
+.tag{
+  font-size:.72rem;
+  font-weight:600;
+  letter-spacing:.04em;
+  padding:.22rem .6rem;
+  border-radius:6px;
+  background:rgba(127,220,255,.09);
+  color:var(--card-accent);
+  border:1px solid rgba(127,220,255,.24)
+}
+
+.acc-text{margin:.75rem 0 0;color:#cad7f6;font-size:.93rem;line-height:1.6}
+.acc-list{margin:.65rem 0 0;padding-left:1.15rem;color:#cad7f6;font-size:.9rem;line-height:1.55}
+.acc-list li{margin:.35rem 0}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:.65rem;margin-top:.95rem}
+.thumb{
+  position:relative;
+  aspect-ratio:16/10;
+  border-radius:9px;
+  overflow:hidden;
+  border:1px solid var(--line);
+  background:#080e20;
+  cursor:pointer;
+  padding:0
+}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}
+.thumb:hover img{transform:scale(1.07)}
+.thumb::after{
+  content:"🔍";
+  position:absolute;
+  right:.4rem;
+  bottom:.4rem;
+  font-size:.7rem;
+  background:rgba(5,9,20,.78);
+  padding:.15rem .38rem;
+  border-radius:5px;
+  opacity:0;
+  transition:opacity .2s
+}
+.thumb:hover::after{opacity:1}
+
+.links{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
+.ext-link{
+  display:inline-flex;
+  align-items:center;
+  gap:.4rem;
+  padding:.46rem .9rem;
+  border-radius:9px;
+  border:1px solid rgba(127,220,255,.35);
+  background:rgba(127,220,255,.09);
+  color:var(--card-accent);
+  text-decoration:none;
+  font:600 .82rem/1.2 'Exo 2',sans-serif;
+  cursor:pointer;
+  transition:background .2s,transform .15s
+}
+.ext-link:hover{background:rgba(127,220,255,.18);transform:translateY(-1px)}
+
+/* Lightbox para ampliar fotos */
+.lightbox{
+  position:fixed;
+  inset:0;
+  background:rgba(2,5,12,.92);
+  display:grid;
+  place-items:center;
+  padding:1.5rem;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .2s;
+  z-index:250
+}
+.lightbox.open{opacity:1;visibility:visible;pointer-events:auto}
+.lb-box{max-width:min(900px,94vw);text-align:center}
+.lb-box img{max-width:100%;max-height:76vh;border-radius:12px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.7)}
+.lb-cap{color:var(--text);margin:.75rem 0 0;font-size:.9rem}
+.lb-close{
+  position:fixed;
+  top:1.25rem;
+  right:1.5rem;
+  background:var(--glass);
+  border:1px solid var(--line);
+  color:var(--text);
+  border-radius:8px;
+  padding:.45rem .9rem;
+  cursor:pointer;
+  font:inherit
+}
+.lb-close:hover{border-color:var(--accent);color:var(--accent)}
+
+@media (max-width:520px){
+  .lang-switch{top:calc(env(safe-area-inset-top,0px) + 20px);right:20px}
+}
+@media (prefers-reduced-motion:reduce){.veil,.card,.acc-panel{transition:none}}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="nebula-haze" aria-hidden="true"></div>
+<svg id="orbits" aria-hidden="true"></svg>
+<div class="sun-corona" id="sunCorona" aria-hidden="true"></div>
+
+<button class="sun" id="sun" type="button" aria-label="Pau Llucià Gris">
+  <img id="sunImg" src="sol_pau.png" alt="Sol · Pau Llucià Gris">
+  <span class="celestial-fallback" aria-hidden="true"></span>
+  <span class="name" id="sunName">Pau Llucià Gris</span>
+</button>
+
+<div class="lang-switch" role="group" aria-label="Idioma / Language">
+  <button type="button" class="lang-btn" data-lang="ca" aria-label="Català" title="Català">
+    <svg class="flag-icon" viewBox="0 0 27 18" aria-hidden="true">
+      <rect width="27" height="18" fill="#FCDD09"/>
+      <rect y="2" width="27" height="2" fill="#DA121A"/>
+      <rect y="6" width="27" height="2" fill="#DA121A"/>
+      <rect y="10" width="27" height="2" fill="#DA121A"/>
+      <rect y="14" width="27" height="2" fill="#DA121A"/>
+    </svg>
+  </button>
+  <button type="button" class="lang-btn active" data-lang="es" aria-label="Castellano" title="Castellano">
+    <svg class="flag-icon" viewBox="0 0 27 18" aria-hidden="true">
+      <rect width="27" height="18" fill="#AA151B"/>
+      <rect y="4.5" width="27" height="9" fill="#F1BF00"/>
+      <rect x="6.5" y="7" width="2.2" height="4" rx=".5" fill="#AA151B"/>
+    </svg>
+  </button>
+  <button type="button" class="lang-btn" data-lang="en" aria-label="English" title="English">
+    <svg class="flag-icon" viewBox="0 0 60 40" aria-hidden="true">
+      <rect width="60" height="40" fill="#012169"/>
+      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" stroke-width="7"/>
+      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4"/>
+      <path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="11"/>
+      <path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="6.5"/>
+    </svg>
+  </button>
+</div>
+
+<div class="frame">
+  <p class="hint" id="hintText">Pulsa el Sol o un planeta para explorar · Usa la rueda para mover las órbitas</p>
+</div>
+
+<!-- Modal Principal -->
+<div class="veil" id="veil">
+  <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <button type="button" class="close" id="closeBtn">Cerrar</button>
+    <div class="card-head">
+      <div class="head-top">
+        <div class="dot" id="pDot"></div>
+        <h2 id="pTitle"></h2>
+      </div>
+      <p class="card-intro" id="pText"></p>
+    </div>
+    <div class="card-body" id="pList"></div>
+  </div>
+</div>
+
+<!-- Lightbox para galería -->
+<div class="lightbox" id="lightbox">
+  <button type="button" class="lb-close" id="lbClose">Cerrar imagen</button>
+  <div class="lb-box">
+    <img id="lbImg" src="" alt="">
+    <p class="lb-cap" id="lbCap"></p>
+  </div>
+</div>
+
+<script>
+const UI = {
+  ca: {
+    pageTitle: 'Pau Llucià Gris · Sistema solar',
+    hint: 'Prem el Sol o un planeta per explorar · Fes servir la roda per moure les òrbites',
+    close: 'Tancar',
+    closeImg: 'Tancar imatge',
+    copyMail: 'Copiar correu',
+    copiedMail: 'Correu copiat ✓',
+    langAria: 'Selecció d’idioma'
+  },
+  es: {
+    pageTitle: 'Pau Llucià Gris · Sistema solar',
+    hint: 'Pulsa el Sol o un planeta para explorar · Usa la rueda para mover las órbitas',
+    close: 'Cerrar',
+    closeImg: 'Cerrar imagen',
+    copyMail: 'Copiar correo',
+    copiedMail: 'Correo copiado ✓',
+    langAria: 'Selección de idioma'
+  },
+  en: {
+    pageTitle: 'Pau Llucià Gris · Solar System',
+    hint: 'Click the Sun or a planet to explore · Scroll to move the orbits',
+    close: 'Close',
+    closeImg: 'Close image',
+    copyMail: 'Copy email',
+    copiedMail: 'Email copied ✓',
+    langAria: 'Language selection'
+  }
+};
+
+// 6 Planetas orbitales con contenido completo en CA / ES / EN (sin IA)
+const A = [
+  {
+    id: 'color',
+    img: 'color_preimpresion.png',
+    accent: '#ff9e58',
+    fbBg: 'radial-gradient(circle at 30% 28%,#ffe082,#ff7043 48%,#8e24aa 82%,#311b92)',
+    r: .36, v: .28, s: 13.8,
+    i18n: {
+      ca: {
+        name: 'Color i preimpressió',
+        text: 'Preflight, color, mesura i resolució abans d’entrar a màquina.',
+        items: [
+          {
+            title: '1. Flux de preimpressió',
+            tags: ['Illustrator', 'Photoshop', 'InDesign', 'AccurioPro Label Impose'],
+            body: 'Revisió de PDFs i arts finals (etiquetes), imposició i trapping amb Illustrator, Photoshop, InDesign i AccurioPro Label Impose.'
+          },
+          {
+            title: '2. Gestió del color',
+            tags: ['CMYK', 'Espectrofotòmetre FD-5', 'Regle FD02A', 'Tira 5 colors'],
+            body: 'CMYK, calibratge manual i control amb tira de 5 colors, FD-5 i FD02A.'
+          },
+          {
+            title: '3. Casos tècnics',
+            tags: ['Trapping', 'Control cromàtic'],
+            body: 'Trapping lila sota negre i repetibilitat cromàtica.'
+          }
+        ]
+      },
+      es: {
+        name: 'Color y preimpresión',
+        text: 'Preflight, color, medición y resolución antes de máquina.',
+        items: [
+          {
+            title: '1. Flujo de preimpresión',
+            tags: ['Illustrator', 'Photoshop', 'InDesign', 'AccurioPro Label Impose'],
+            body: 'Revisión de PDFs y artes finales (etiquetas), imposición y trapping con Illustrator, Photoshop, InDesign y AccurioPro Label Impose.'
+          },
+          {
+            title: '2. Gestión del color',
+            tags: ['CMYK', 'Espectrofotómetro FD-5', 'Regla FD02A', 'Tira 5 colores'],
+            body: 'CMYK, calibración manual y control con tira de 5 colores, FD-5 y FD02A.'
+          },
+          {
+            title: '3. Casos técnicos',
+            tags: ['Trapping', 'Control cromático'],
+            body: 'Trapping lila bajo negro y repetibilidad cromática.'
+          }
+        ]
+      },
+      en: {
+        name: 'Color & Prepress',
+        text: 'Preflight, color management, measurement and resolution before press.',
+        items: [
+          {
+            title: '1. Prepress workflow',
+            tags: ['Illustrator', 'Photoshop', 'InDesign', 'AccurioPro Label Impose'],
+            body: 'PDF and final artwork verification (labels), imposition and trapping with Illustrator, Photoshop, InDesign and AccurioPro Label Impose.'
+          },
+          {
+            title: '2. Color management',
+            tags: ['CMYK', 'FD-5 Spectrophotometer', 'FD02A Ruler', '5-color strip'],
+            body: 'CMYK calibration and quality control using 5-color control strips, FD-5 and FD02A.'
+          },
+          {
+            title: '3. Technical cases',
+            tags: ['Trapping', 'Color repeatability'],
+            body: 'Lilac trapping under black and consistent color repeatability.'
+          }
+        ]
+      }
+    }
+  },
+  {
+    id: 'imp',
+    img: 'impresion_digital.png',
+    accent: '#38bdf8',
+    fbBg: 'radial-gradient(circle at 30% 28%,#b3e5fc,#0288d1 55%,#01579b 85%,#002f6c)',
+    r: .49, v: .23, s: 14.4,
+    i18n: {
+      ca: {
+        name: 'Impressió digital',
+        text: 'Etiquetes en premsa digital, de l’arxiu a la bobina.',
+        items: [
+          {
+            title: '1. Tecnologia i premses',
+            tags: ['Konica Minolta AccurioLabel 231', 'AccurioPro Label Impose', 'Plòter Summa'],
+            body: 'Konica Minolta AccurioLabel 231, AccurioPro Label Impose, control de qualitat, plòter de tall Summa, 2 numeradores i 1 repassadora/acabat.'
+          },
+          {
+            title: '2. De l’arxiu al lliurament',
+            tags: ['Imposició', 'Bobina', 'Tall Summa', 'Acabat'],
+            body: 'Revisió, imposició, impressió en bobina, control de color i preparació per a tall/troquelat (Summa), numeració i acabat.'
+          },
+          {
+            title: '3. Mostres i tirades',
+            tags: ['Etiquetes', 'Producció'],
+            body: 'Treballs i mostres de producció d’etiquetes.'
+          }
+        ]
+      },
+      es: {
+        name: 'Impresión digital',
+        text: 'Etiquetas en prensa digital, del archivo a la bobina.',
+        items: [
+          {
+            title: '1. Tecnología y prensas',
+            tags: ['Konica Minolta AccurioLabel 231', 'AccurioPro Label Impose', 'Plóter Summa'],
+            body: 'Konica Minolta AccurioLabel 231, AccurioPro Label Impose, control de calidad, plóter de corte Summa, 2 numeradoras y 1 repasadora/acabado.'
+          },
+          {
+            title: '2. Del archivo a la entrega',
+            tags: ['Imposición', 'Bobina', 'Corte Summa', 'Acabado'],
+            body: 'Revisión, imposición, impresión en bobina, control de color y preparación para corte/troquelado (Summa), numeración y acabado.'
+          },
+          {
+            title: '3. Muestras y tiradas',
+            tags: ['Etiquetas', 'Producción'],
+            body: 'Trabajos y muestras de producción de etiquetas.'
+          }
+        ]
+      },
+      en: {
+        name: 'Digital Printing',
+        text: 'Digital label press production, from artwork file to finished roll.',
+        items: [
+          {
+            title: '1. Technology & presses',
+            tags: ['Konica Minolta AccurioLabel 231', 'AccurioPro Label Impose', 'Summa Plotter'],
+            body: 'Konica Minolta AccurioLabel 231, AccurioPro Label Impose, quality control, Summa cutting plotter, 2 numbering units and 1 rewinder/finisher.'
+          },
+          {
+            title: '2. From file to delivery',
+            tags: ['Imposition', 'Roll-to-roll', 'Summa Cutting', 'Finishing'],
+            body: 'Preflight, imposition, roll printing, color verification and preparation for die-cutting (Summa), numbering and finishing.'
+          },
+          {
+            title: '3. Samples & runs',
+            tags: ['Labels', 'Production'],
+            body: 'Commercial label production jobs and print samples.'
+          }
+        ]
+      }
+    }
+  },
+  {
+    id: '3d',
+    img: 'impresion_3d.png',
+    accent: '#fb923c',
+    fbBg: 'radial-gradient(circle at 30% 28%,#ffcc80,#ef6c00 55%,#8d4004 85%,#3e1c00)',
+    r: .62, v: .19, s: 15.2,
+    i18n: {
+      ca: {
+        name: 'Disseny i impressió 3D',
+        text: 'Peces en CAD i fabricació 3D.',
+        items: [
+          {
+            title: '1. Modelatge CAD',
+            tags: ['Fusion 360', 'Tinkercad'],
+            body: 'Fusion 360 i Tinkercad per a peces i adaptadors.'
+          },
+          {
+            title: '2. Peces i utillatges',
+            tags: ['Adaptadors', 'Peces a mida'],
+            body: 'Adaptador de conducte de 300 mm a 200 mm (fins a 50 °C) i peces a mida.'
+          },
+          {
+            title: '3. Materials i paràmetres',
+            tags: ['Bambu Lab P2S'],
+            body: 'Impressora Bambu Lab P2S i paràmetres de fabricació.'
+          }
+        ]
+      },
+      es: {
+        name: 'Diseño e impresión 3D',
+        text: 'Piezas en CAD y fabricación 3D.',
+        items: [
+          {
+            title: '1. Modelado CAD',
+            tags: ['Fusion 360', 'Tinkercad'],
+            body: 'Fusion 360 y Tinkercad para piezas y adaptadores.'
+          },
+          {
+            title: '2. Piezas y utillajes',
+            tags: ['Adaptadores', 'Piezas a medida'],
+            body: 'Adaptador de conducto de 300 mm a 200 mm (hasta 50 °C) y piezas a medida.'
+          },
+          {
+            title: '3. Materiales y parámetros',
+            tags: ['Bambu Lab P2S'],
+            body: 'Impresora Bambu Lab P2S y parámetros de fabricación.'
+          }
+        ]
+      },
+      en: {
+        name: '3D Design & Printing',
+        text: 'CAD parts modeling and additive 3D fabrication.',
+        items: [
+          {
+            title: '1. CAD modeling',
+            tags: ['Fusion 360', 'Tinkercad'],
+            body: 'Fusion 360 and Tinkercad for custom parts and adapters.'
+          },
+          {
+            title: '2. Custom parts & tooling',
+            tags: ['Adapters', 'Custom parts'],
+            body: '300 mm to 200 mm duct adapter (rated up to 50 °C) and bespoke functional parts.'
+          },
+          {
+            title: '3. Materials & print settings',
+            tags: ['Bambu Lab P2S'],
+            body: 'Bambu Lab P2S printer setup and manufacturing parameters.'
+          }
+        ]
+      }
+    }
+  },
+  {
+    id: 'apps',
+    img: 'desarrollo_apps.png',
+    accent: '#5ce1e6',
+    fbBg: 'radial-gradient(circle at 30% 28%,#84ffff,#00acc1 52%,#1a237e 85%,#0a0e36)',
+    r: .75, v: .15, s: 15.4,
+    i18n: {
+      ca: {
+        name: 'Desenvolupament d’apps',
+        text: 'Eines i apps pròpies en desenvolupament.',
+        items: [
+          {
+            title: '1. Automatització i scripts',
+            tags: ['Illustrator', 'Preimpressió'],
+            body: 'Automatització de muntatges, unitaris i tasques de preimpressió a Illustrator.'
+          },
+          {
+            title: '2. Apps de càlcul i flux',
+            tags: ['Producció gràfica', 'PDF / CMYK', 'Bàsquet'],
+            body: 'Seguiment de producció gràfica, anàlisi de PDFs amb variants CMYK i gestió de bàsquet.'
+          }
+        ]
+      },
+      es: {
+        name: 'Desarrollo de apps',
+        text: 'Herramientas y apps propias en desarrollo.',
+        items: [
+          {
+            title: '1. Automatización y scripts',
+            tags: ['Illustrator', 'Preimpresión'],
+            body: 'Automatización de montajes, unitarios y tareas de preimpresión en Illustrator.'
+          },
+          {
+            title: '2. Apps de cálculo y flujo',
+            tags: ['Producción gráfica', 'PDF / CMYK', 'Baloncesto'],
+            body: 'Seguimiento de producción gráfica, análisis de PDFs con variantes CMYK y gestión de baloncesto.'
+          }
+        ]
+      },
+      en: {
+        name: 'App Development',
+        text: 'Custom workflow tools and web applications in active development.',
+        items: [
+          {
+            title: '1. Automation & scripting',
+            tags: ['Illustrator', 'Prepress'],
+            body: 'Automation of step-and-repeat layouts, single label prep and prepress tasks in Illustrator.'
+          },
+          {
+            title: '2. Calculation & workflow apps',
+            tags: ['Print production', 'PDF / CMYK', 'Basketball'],
+            body: 'Print production tracking, PDF analysis with CMYK color variations and basketball team management.'
+          }
+        ]
+      }
+    }
+  },
+  {
+    id: 'graf',
+    img: 'diseno_grafico.png',
+    accent: '#f472b6',
+    fbBg: 'radial-gradient(circle at 30% 28%,#f8bbd0,#ec407a 52%,#880e4f 85%,#3b0422)',
+    r: .88, v: .12, s: 14.8,
+    i18n: {
+      ca: {
+        name: 'Disseny gràfic',
+        text: 'Disseny gràfic, adaptació multiformat i arts finals per a impremta.',
+        items: [
+          {
+            title: '1. Identitat i branding',
+            tags: ['Ajuntament de Badalona', '«L’Oli del Manyà» · Ca l’Agustí'],
+            body: 'Adaptació de materials gràfics, coherència de marca i disseny multimèdia institucional per a l’Ajuntament de Badalona (2023–2024), a més de l’etiqueta «L’Oli del Manyà» per a Ca l’Agustí.'
+          },
+          {
+            title: '2. Etiquetes i packaging',
+            tags: ['Etiquetes', 'Arts finals'],
+            body: 'Disseny, adaptació i preparació tècnica d’etiquetes i arts finals per a producció.'
+          },
+          {
+            title: '3. Eines i lliurament',
+            tags: ['Adobe Illustrator', 'Photoshop', 'InDesign'],
+            body: 'Adobe Illustrator, Photoshop i InDesign; revisió d’arxius, arts finals i adaptació multiformat llestos per a impremta.'
+          }
+        ]
+      },
+      es: {
+        name: 'Diseño gráfico',
+        text: 'Diseño gráfico, adaptación multiformato y artes finales para imprenta.',
+        items: [
+          {
+            title: '1. Identidad y branding',
+            tags: ['Ajuntament de Badalona', '«L\'Oli del Manyà» · Ca l\'Agustí'],
+            body: 'Adaptación de materiales gráficos, coherencia de marca y diseño multimedia institucional para el Ajuntament de Badalona (2023–2024), además de la etiqueta «L\'Oli del Manyà» para Ca l\'Agustí.'
+          },
+          {
+            title: '2. Etiquetas y packaging',
+            tags: ['Etiquetas', 'Artes finales'],
+            body: 'Diseño, adaptación y preparación técnica de etiquetas y artes finales para producción.'
+          },
+          {
+            title: '3. Herramientas y entrega',
+            tags: ['Adobe Illustrator', 'Photoshop', 'InDesign'],
+            body: 'Adobe Illustrator, Photoshop e InDesign; revisión de archivos, artes finales y adaptación multiformato listos para imprenta.'
+          }
+        ]
+      },
+      en: {
+        name: 'Graphic Design',
+        text: 'Graphic design, multi-format adaptation and print-ready final artworks.',
+        items: [
+          {
+            title: '1. Identity & branding',
+            tags: ['Ajuntament de Badalona', '«L\'Oli del Manyà» · Ca l\'Agustí'],
+            body: 'Graphic asset adaptation, brand consistency and institutional multimedia design for Ajuntament de Badalona (2023–2024), plus the «L\'Oli del Manyà» label for Ca l\'Agustí.'
+          },
+          {
+            title: '2. Labels & packaging',
+            tags: ['Labels', 'Final artworks'],
+            body: 'Design, adaptation and technical prepress setup of labels and production artworks.'
+          },
+          {
+            title: '3. Tools & delivery',
+            tags: ['Adobe Illustrator', 'Photoshop', 'InDesign'],
+            body: 'Adobe Illustrator, Photoshop and InDesign; file inspection, final artworks and multi-format deliverables ready for press.'
+          }
+        ]
+      }
+    }
+  },
+  {
+    id: 'hob',
+    img: 'hobbies.png',
+    accent: '#4ade80',
+    fbBg: 'radial-gradient(circle at 30% 28%,#b9f6ca,#2e7d32 55%,#1b5e20 85%,#09290d)',
+    r: 1.00, v: .10, s: 15.8,
+    i18n: {
+      ca: {
+        name: 'Hobbies',
+        text: 'Bàsquet, videojocs i creativitat personal fora del taller.',
+        items: [
+          {
+            title: '1. Bàsquet i direcció d’equips',
+            tags: ['Entrenador des del 2011', 'Joventut de Badalona (8 anys)', 'Categoria Sènior'],
+            body: 'Entrenador des del 2011; etapes de formació fins al 2023 (8 anys al Joventut de Badalona) i experiència posterior en categoria sènior; planificació d’entrenaments i partits, gestió de grup i scouting.'
+          },
+          {
+            title: '2. Videojocs',
+            tags: ['Indie', 'Pixel art', 'Survival', 'Gestió', 'Història', 'Puzles', 'Estratègia', 'Roguelikes'],
+            body: 'Interès en gèneres indie, pixel art, survival, gestió, història, puzles, estratègia i roguelikes.'
+          },
+          {
+            title: '3. Projectes personals i creativitat',
+            tags: ['Disseny i modelatge 3D', 'Impressió 3D', 'Aplicacions'],
+            body: 'Disseny i modelatge 3D, impressió 3D i creació d’aplicacions.'
+          }
+        ]
+      },
+      es: {
+        name: 'Hobbies',
+        text: 'Baloncesto, videojuegos y creatividad personal fuera del taller.',
+        items: [
+          {
+            title: '1. Básquet y dirección de equipos',
+            tags: ['Entrenador desde 2011', 'Joventut de Badalona (8 años)', 'Categoría Sénior'],
+            body: 'Entrenador desde 2011; etapas de formación hasta 2023 (8 años en el Joventut de Badalona) y experiencia posterior en categoría sénior; planificación de entrenamientos y partidos, gestión de grupo y scouting.'
+          },
+          {
+            title: '2. Videojuegos',
+            tags: ['Indie', 'Pixel art', 'Survival', 'Gestión', 'Historia', 'Puzles', 'Estrategia', 'Roguelikes'],
+            body: 'Interés en géneros indie, pixel art, survival, gestión, historia, puzles, estrategia y roguelikes.'
+          },
+          {
+            title: '3. Proyectos personales y creatividad',
+            tags: ['Diseño y modelado 3D', 'Impresión 3D', 'Aplicaciones'],
+            body: 'Diseño y modelado 3D, impresión 3D y creación de aplicaciones.'
+          }
+        ]
+      },
+      en: {
+        name: 'Hobbies',
+        text: 'Basketball coaching, video games and personal creative projects.',
+        items: [
+          {
+            title: '1. Basketball & team coaching',
+            tags: ['Coach since 2011', 'Joventut de Badalona (8 years)', 'Senior category'],
+            body: 'Basketball coach since 2011; youth development categories until 2023 (8 years at Joventut de Badalona) and subsequent senior-level coaching; practice and game planning, team management and scouting.'
+          },
+          {
+            title: '2. Video games',
+            tags: ['Indie', 'Pixel art', 'Survival', 'Management', 'Story-driven', 'Puzzles', 'Strategy', 'Roguelikes'],
+            body: 'Enthusiast of indie, pixel art, survival, management, story-rich, puzzle, strategy and roguelike games.'
+          },
+          {
+            title: '3. Personal projects & creativity',
+            tags: ['3D design & modeling', '3D printing', 'Applications'],
+            body: '3D design and modeling, 3D printing and building custom applications.'
+          }
+        ]
+      }
+    }
+  }
+];
+
+const about = {
+  id: 'sun',
+  img: 'sol_pau.png',
+  accent: '#ffb84d',
+  fbBg: 'radial-gradient(circle at 35% 32%,#fff6cc 0%,#ffb84d 38%,#ff6a00 78%,#b83200 100%)',
+  i18n: {
+    ca: {
+      name: 'Pau Llucià Gris',
+      text: 'Dissenyador gràfic especialitzat en producció gràfica, preimpressió i impressió digital, amb projectes d’impressió 3D i desenvolupament d’apps.',
+      items: [
+        {
+          title: '1. Qui soc',
+          tags: ['Barcelona', 'Grau en Disseny Gràfic · BAU (UVic)'],
+          body: 'Graduat en Disseny Gràfic (BAU, UVic Barcelona) a Barcelona; enfocat en arts finals, preimpressió i impressió digital, amb interès en 3D.'
+        },
+        {
+          title: '2. Experiència',
+          tags: ['Vidal & Armadans', 'Ajuntament de Badalona'],
+          points: [
+            'Vidal & Armadans (2025–actualitat) — Tècnic de Producció Gràfica / Preimpressió: impressió digital, imposició, planificació, Konica Minolta AccurioLabel 231, plòter de tall Summa, numeració i acabat.',
+            'Ajuntament de Badalona (2023–2024) — Dissenyador Gràfic multimèdia i multiformat.'
+          ]
+        },
+        {
+          title: '3. Contacte',
+          tags: ['Barcelona'],
+          points: [
+            'Email: p.lluciagris@gmail.com',
+            'Telèfon: 696 092 061',
+            'LinkedIn: https://www.linkedin.com/in/paulluciagris/'
+          ],
+          copyText: 'p.lluciagris@gmail.com',
+          links: [
+            { label: 'Enviar correu', url: 'mailto:p.lluciagris@gmail.com' },
+            { label: 'LinkedIn', url: 'https://www.linkedin.com/in/paulluciagris/' }
+          ]
+        }
+      ]
+    },
+    es: {
+      name: 'Pau Llucià Gris',
+      text: 'Diseñador gráfico especializado en producción gráfica, preimpresión e impresión digital, con proyectos de impresión 3D y desarrollo de apps.',
+      items: [
+        {
+          title: '1. Quién soy',
+          tags: ['Barcelona', 'Grado en Diseño Gráfico · BAU (UVic)'],
+          body: 'Graduado en Diseño Gráfico (BAU, UVic Barcelona) en Barcelona; enfocado en artes finales, preimpresión e impresión digital, con interés en 3D.'
+        },
+        {
+          title: '2. Experiencia',
+          tags: ['Vidal & Armadans', 'Ajuntament de Badalona'],
+          points: [
+            'Vidal & Armadans (2025–actualidad) — Técnico de Producción Gráfica / Preimpresión: impresión digital, imposición, planificación, Konica Minolta AccurioLabel 231, plóter de corte Summa, numeración y acabado.',
+            'Ajuntament de Badalona (2023–2024) — Diseñador Gráfico multimedia y multiformato.'
+          ]
+        },
+        {
+          title: '3. Contacto',
+          tags: ['Barcelona'],
+          points: [
+            'Email: p.lluciagris@gmail.com',
+            'Teléfono: 696 092 061',
+            'LinkedIn: https://www.linkedin.com/in/paulluciagris/'
+          ],
+          copyText: 'p.lluciagris@gmail.com',
+          links: [
+            { label: 'Enviar correo', url: 'mailto:p.lluciagris@gmail.com' },
+            { label: 'LinkedIn', url: 'https://www.linkedin.com/in/paulluciagris/' }
+          ]
+        }
+      ]
+    },
+    en: {
+      name: 'Pau Llucià Gris',
+      text: 'Graphic designer specialized in print production, prepress and digital label printing, alongside 3D printing and app development projects.',
+      items: [
+        {
+          title: '1. About me',
+          tags: ['Barcelona', 'BA in Graphic Design · BAU (UVic)'],
+          body: 'Graphic Design graduate (BAU, UVic Barcelona) based in Barcelona; focused on final artworks, prepress and digital printing, with a strong interest in 3D.'
+        },
+        {
+          title: '2. Experience',
+          tags: ['Vidal & Armadans', 'Ajuntament de Badalona'],
+          points: [
+            'Vidal & Armadans (2025–present) — Print Production / Prepress Technician: digital printing, imposition, production planning, Konica Minolta AccurioLabel 231, Summa cutting plotter, numbering and finishing.',
+            'Ajuntament de Badalona (2023–2024) — Multimedia & Multi-format Graphic Designer.'
+          ]
+        },
+        {
+          title: '3. Contact',
+          tags: ['Barcelona'],
+          points: [
+            'Email: p.lluciagris@gmail.com',
+            'Phone: +34 696 092 061',
+            'LinkedIn: https://www.linkedin.com/in/paulluciagris/'
+          ],
+          copyText: 'p.lluciagris@gmail.com',
+          links: [
+            { label: 'Send email', url: 'mailto:p.lluciagris@gmail.com' },
+            { label: 'LinkedIn', url: 'https://www.linkedin.com/in/paulluciagris/' }
+          ]
+        }
+      ]
+    }
+  }
+};
+
+let currentLang = 'es';
+try {
+  const saved = localStorage.getItem('pau_solar_lang');
+  if (saved && UI[saved]) currentLang = saved;
+} catch (e) {}
+
+let activeAstro = null;
+
+const svg = document.getElementById('orbits');
+const sunEl = document.getElementById('sun');
+const sunCorona = document.getElementById('sunCorona');
+const sunNameEl = document.getElementById('sunName');
+const hintTextEl = document.getElementById('hintText');
+const langBtns = document.querySelectorAll('.lang-btn');
+const langSwitchEl = document.querySelector('.lang-switch');
+let cx, cy;
+
+function setupCelestialAsset(imgEl, containerEl, dataObj, options = {}) {
+  const allowWhiteKey = options.allowWhiteKey !== false;
+  const handleError = () => {
+    containerEl.classList.add('is-fallback');
+    dataObj.useFallback = true;
+  };
+
+  const proc = () => {
+    if (!imgEl.naturalWidth || !imgEl.naturalHeight) {
+      handleError();
+      return;
+    }
+    containerEl.classList.remove('is-fallback');
+    dataObj.useFallback = false;
+    if (!allowWhiteKey) return;
+    try {
+      if (/\.gif(\?|$)/i.test(imgEl.currentSrc || imgEl.src)) return;
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      const w = c.width = imgEl.naturalWidth;
+      const h = c.height = imgEl.naturalHeight;
+      ctx.drawImage(imgEl, 0, 0);
+      const id = ctx.getImageData(0, 0, w, h);
+      const d = id.data;
+      const isWhite = (idx) => d[idx] > 238 && d[idx + 1] > 238 && d[idx + 2] > 238;
+      if (!isWhite(0) && !isWhite((w - 1) * 4)) return;
+      const vis = new Uint8Array(w * h);
+      const stack = [0, w - 1, (h - 1) * w, (h - 1) * w + w - 1];
+      while (stack.length) {
+        const p = stack.pop();
+        if (vis[p]) continue;
+        vis[p] = 1;
+        const idx = p * 4;
+        if (isWhite(idx)) {
+          d[idx + 3] = 0;
+          const x = p % w;
+          const y = (p / w) | 0;
+          if (x > 0) stack.push(p - 1);
+          if (x < w - 1) stack.push(p + 1);
+          if (y > 0) stack.push(p - w);
+          if (y < h - 1) stack.push(p + w);
+        } else {
+          const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+          if (lum > 210) d[idx + 3] = Math.max(0, Math.min(255, (245 - lum) * 7));
+        }
+      }
+      ctx.putImageData(id, 0, 0);
+      const cleanUrl = c.toDataURL('image/png');
+      imgEl.src = cleanUrl;
+      dataObj.cleanImg = cleanUrl;
+    } catch (e) {}
+  };
+
+  imgEl.onerror = handleError;
+  if (imgEl.complete) proc();
+  else imgEl.onload = proc;
+}
+
+setupCelestialAsset(document.getElementById('sunImg'), sunEl, about, { allowWhiteKey: false });
+
+// Creación de botones orbitales y elipses SVG
+A.forEach((a, i) => {
+  a.t = i * (Math.PI * 2 / A.length);
+  const initialName = a.i18n[currentLang].name;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'planet p-' + a.id;
+  b.setAttribute('aria-label', initialName);
+  b.innerHTML = `<img class="planet-img" src="${a.img}" alt="${initialName}"><span class="celestial-fallback" aria-hidden="true"></span><span class="name">${initialName}</span>`;
+  const imgTag = b.querySelector('img');
+  setupCelestialAsset(imgTag, b, a);
+  b.onpointerenter = () => { a.hover = 1; };
+  b.onpointerleave = () => { a.hover = 0; };
+  b.onclick = () => openCard(a);
+  document.body.appendChild(b);
+  a.el = b;
+  a.imgEl = imgTag;
+  a.nameEl = b.querySelector('.name');
+  a.ell = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+  svg.appendChild(a.ell);
+});
+
+function setLanguage(lang) {
+  if (!UI[lang]) return;
+  currentLang = lang;
+  try { localStorage.setItem('pau_solar_lang', lang); } catch (e) {}
+
+  document.documentElement.lang = lang;
+  document.title = UI[lang].pageTitle;
+  hintTextEl.textContent = UI[lang].hint;
+  closeBtn.textContent = UI[lang].close;
+  document.getElementById('lbClose').textContent = UI[lang].closeImg;
+  if (langSwitchEl) langSwitchEl.setAttribute('aria-label', UI[lang].langAria);
+
+  const sunData = about.i18n[lang];
+  sunEl.setAttribute('aria-label', sunData.name);
+  sunNameEl.textContent = sunData.name;
+
+  A.forEach(a => {
+    const pData = a.i18n[lang];
+    a.el.setAttribute('aria-label', pData.name);
+    a.imgEl.alt = pData.name;
+    a.nameEl.textContent = pData.name;
+  });
+
+  langBtns.forEach(btn => {
+    const isActive = btn.dataset.lang === lang;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+
+  if (veil.classList.contains('open') && activeAstro) {
+    renderCardContent(activeAstro, false);
+  }
+}
+
+langBtns.forEach(btn => {
+  btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+});
+
+function layout() {
+  const W = innerWidth;
+  const H = innerHeight;
+  cx = W / 2;
+  cy = H / 2 + 6;
+  const maxRx = Math.max(125, W / 2 - Math.min(90, W * 0.11));
+  const maxRy = Math.max(115, H / 2 - Math.min(82, H * 0.12));
+  const baseScale = Math.max(Math.min(W, H), (W + H) * 0.42);
+  const sunSize = Math.max(115, baseScale * .24);
+
+  sunEl.style.left = cx + 'px';
+  sunEl.style.top = cy + 'px';
+  sunEl.style.setProperty('--sun', sunSize + 'px');
+
+  sunCorona.style.left = cx + 'px';
+  sunCorona.style.top = cy + 'px';
+  sunCorona.style.setProperty('--sun', sunSize + 'px');
+
+  A.forEach(a => {
+    a.Rx = a.r * maxRx;
+    a.Ry = a.r * maxRy;
+    a.px = Math.max(58, a.s * baseScale / 100);
+    a.el.style.width = a.el.style.height = a.px + 'px';
+    a.ell.setAttribute('cx', cx);
+    a.ell.setAttribute('cy', cy);
+    a.ell.setAttribute('rx', a.Rx);
+    a.ell.setAttribute('ry', a.Ry);
+  });
+}
+
+layout();
+addEventListener('resize', layout);
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const veil = document.getElementById('veil');
+let vel = 0;
+let last = performance.now();
+
+addEventListener('wheel', e => {
+  if (veil.classList.contains('open')) return;
+  e.preventDefault();
+  vel += (e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY) * .03;
+}, { passive: false });
+
+const depthOrder = A.slice();
+
+function frame(t) {
+  const dt = Math.min(.05, (t - last) / 1000);
+  last = t;
+  let extra = 0;
+  if (Math.abs(vel) > .002) {
+    extra = vel * .12;
+    vel -= extra;
+  } else {
+    vel = 0;
+  }
+
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i];
+    if (!a.hover) a.t += a.v * ((still ? 0 : dt) + extra);
+    a.sn = Math.sin(a.t);
+    const cs = Math.cos(a.t);
+    const x = cx + cs * a.Rx;
+    const y = cy + a.sn * a.Ry;
+    const depth = (a.sn + 1) * 0.5;
+    const sc = .72 + .28 * depth;
+
+    a.el.style.transform = `translate3d(${x - a.px / 2}px,${y - a.px / 2}px,0) scale(${sc})`;
+    a.el.style.setProperty('--inv-sc', (1 / sc).toFixed(3));
+
+    if (!a.hover && a.imgEl) {
+      const bright = (0.88 + 0.16 * depth).toFixed(2);
+      const sx = (-cs * 6).toFixed(1);
+      const sy = (6 - a.sn * 3).toFixed(1);
+      a.imgEl.style.filter = `brightness(${bright}) contrast(1.04) drop-shadow(${sx}px ${sy}px 14px rgba(0,0,0,.68))`;
+    } else if (a.hover && a.imgEl) {
+      a.imgEl.style.filter = '';
+    }
+  }
+
+  depthOrder.sort((p, q) => p.sn - q.sn);
+  let backIdx = 0;
+  let frontIdx = 0;
+  for (let i = 0; i < depthOrder.length; i++) {
+    const p = depthOrder[i];
+    let z;
+    if (p.hover) {
+      z = 85;
+    } else if (p.sn < 0) {
+      z = 20 + backIdx * 4;
+      backIdx++;
+    } else {
+      z = 52 + frontIdx * 4;
+      frontIdx++;
+    }
+    if (p.lastZ !== z) {
+      p.el.style.zIndex = z;
+      p.lastZ = z;
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Elementos del modal
+const cardEl = document.getElementById('card');
+const pDot = document.getElementById('pDot');
+const pTitle = document.getElementById('pTitle');
+const pText = document.getElementById('pText');
+const pList = document.getElementById('pList');
+const closeBtn = document.getElementById('closeBtn');
+
+function copyToClipboard(text, btnEl) {
+  const original = UI[currentLang].copyMail;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    btnEl.textContent = UI[currentLang].copiedMail;
+  } catch (err) {
+    btnEl.textContent = text;
+  }
+  document.body.removeChild(ta);
+  setTimeout(() => { btnEl.textContent = original; }, 2200);
+}
+
+function renderCardContent(a, resetActiveIndex = true) {
+  const langData = a.i18n[currentLang];
+  let openIdx = 0;
+  if (!resetActiveIndex) {
+    const existing = Array.from(pList.querySelectorAll('.acc-item'));
+    const found = existing.findIndex(el => el.classList.contains('active'));
+    openIdx = found >= 0 ? found : -1;
+  }
+
+  cardEl.style.setProperty('--card-accent', a.accent || '#7fdcff');
+
+  if (a.useFallback) {
+    pDot.style.backgroundImage = a.fbBg;
+  } else {
+    pDot.style.backgroundImage = `url('${a.cleanImg || a.img}')`;
+  }
+  pTitle.textContent = langData.name;
+  pText.textContent = langData.text;
+  pList.innerHTML = '';
+
+  langData.items.forEach((rawItem, idx) => {
+    const item = typeof rawItem === 'string' ? { title: rawItem, body: '' } : rawItem;
+    const isActive = idx === openIdx;
+    const wrap = document.createElement('div');
+    wrap.className = 'acc-item' + (isActive ? ' active' : '');
+
+    const tagsHtml = item.tags && item.tags.length
+      ? `<div class="tags">${item.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>`
+      : '';
+
+    const bodyHtml = item.body
+      ? `<p class="acc-text">${item.body}</p>`
+      : '';
+
+    const pointsHtml = item.points && item.points.length
+      ? `<ul class="acc-list">${item.points.map(pt => `<li>${pt}</li>`).join('')}</ul>`
+      : '';
+
+    const galleryHtml = item.gallery && item.gallery.length
+      ? `<div class="gallery">${item.gallery.map(g => `<button type="button" class="thumb" data-src="${g.src}" data-cap="${g.caption || ''}"><img src="${g.src}" alt="${g.caption || item.title}" loading="lazy"></button>`).join('')}</div>`
+      : '';
+
+    const linksHtml = (item.links && item.links.length) || item.copyText
+      ? `<div class="links">
+          ${(item.links || []).map(l => `<a class="ext-link" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`).join('')}
+          ${item.copyText ? `<button type="button" class="ext-link copy-btn" data-copy="${item.copyText}">${UI[currentLang].copyMail}</button>` : ''}
+        </div>`
+      : '';
+
+    wrap.innerHTML = `
+      <button type="button" class="acc-trigger" aria-expanded="${isActive ? 'true' : 'false'}">
+        <span>${item.title}</span>
+        <span class="acc-icon">+</span>
+      </button>
+      <div class="acc-panel">
+        <div class="acc-inner">
+          <div class="acc-content">
+            ${tagsHtml}
+            ${bodyHtml}
+            ${pointsHtml}
+            ${galleryHtml}
+            ${linksHtml}
+          </div>
+        </div>
+      </div>
+    `;
+
+    const btn = wrap.querySelector('.acc-trigger');
+    btn.onclick = () => {
+      const isOpen = wrap.classList.contains('active');
+      pList.querySelectorAll('.acc-item').forEach(el => {
+        el.classList.remove('active');
+        el.querySelector('.acc-trigger').setAttribute('aria-expanded', 'false');
+      });
+      if (!isOpen) {
+        wrap.classList.add('active');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    };
+
+    const copyBtn = wrap.querySelector('.copy-btn');
+    if (copyBtn) {
+      copyBtn.onclick = () => copyToClipboard(copyBtn.dataset.copy, copyBtn);
+    }
+
+    wrap.querySelectorAll('.thumb').forEach(th => {
+      th.onclick = () => openLightbox(th.dataset.src, th.dataset.cap);
+    });
+
+    pList.appendChild(wrap);
+  });
+}
+
+function openCard(a) {
+  a.hover = 0;
+  activeAstro = a;
+  renderCardContent(a, true);
+  veil.classList.add('open');
+  closeBtn.focus();
+}
+
+function closeCard() {
+  veil.classList.remove('open');
+  activeAstro = null;
+  if (document.activeElement) document.activeElement.blur();
+}
+
+// Visor Lightbox
+const lightbox = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbCap = document.getElementById('lbCap');
+
+function openLightbox(src, cap) {
+  lbImg.src = src;
+  lbCap.textContent = cap;
+  lightbox.classList.add('open');
+}
+
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  lbImg.src = '';
+}
+
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+
+sunEl.addEventListener('click', () => openCard(about));
+
+closeBtn.addEventListener('click', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeCard();
+});
+
+veil.addEventListener('click', e => {
+  if (e.target === veil || e.target.closest('#closeBtn')) {
+    closeCard();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (lightbox.classList.contains('open')) closeLightbox();
+    else if (veil.classList.contains('open')) closeCard();
+  }
+});
+
+// Aplicar idioma inicial
+setLanguage(currentLang);
+
+// Campo de estrellas en dos planos de profundidad
+const st = document.getElementById('stars');
+for (let i = 0; i < 210; i++) {
+  const s = document.createElement('i');
+  const bright = i % 7 === 0;
+  const z = bright ? (Math.random() * 1.4 + 1.4) : (Math.random() * 1.2 + .5);
+  Object.assign(s.style, {
+    left: Math.random() * 100 + '%',
+    top: Math.random() * 100 + '%',
+    width: z + 'px',
+    height: z + 'px',
+    opacity: bright ? (Math.random() * .35 + .55) : (Math.random() * .45 + .14),
+    boxShadow: bright ? '0 0 6px rgba(190,225,255,.55)' : 'none'
+  });
+  st.appendChild(s);
+}
+</script>
+</body>
+</html>
